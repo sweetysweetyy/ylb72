@@ -1,0 +1,3 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { Stats } from '@/skyqrcode/components/Stats';
+export const Route = createFileRoute('/_authenticated/skyqrcode/stats')({ head: () => ({ meta: [{ title: 'SkyQRCode · Statistiques' }, { name: "description", content: 'Suivez les scans de vos QR codes : appareils, systèmes et navigateurs.' }, { property: "og:title", content: 'SkyQRCode · Statistiques' }, { property: "og:description", content: 'Suivez les scans de vos QR codes : appareils, systèmes et navigateurs.' }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: Stats });

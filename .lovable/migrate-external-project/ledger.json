@@ -1,0 +1,104 @@
+{
+  "source": "https://github.com/sweetysweetyy/ylb67",
+  "commit": "ffc74d61c023fc060355294bf8615311a4cc0b23",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "GitHub main @ ffc74d61c023fc060355294bf8615311a4cc0b23",
+      "outcome": "import",
+      "status": "verified",
+      "next_action": "None; source imported unchanged and startup verified"
+    },
+    {
+      "capability": "schema",
+      "source": "supabase/migrations and manual SQL",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Await supported project database attachment; do not apply SQL"
+    },
+    {
+      "capability": "records",
+      "source": "Existing external database, no export supplied",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Await database attachment"
+    },
+    {
+      "capability": "auth identities",
+      "source": "Existing Supabase authentication",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Await database attachment and user verification"
+    },
+    {
+      "capability": "authorization",
+      "source": "Existing auth middleware and SQL policies",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Keep source boundaries; verification awaits database attachment"
+    },
+    {
+      "capability": "uploaded file bytes",
+      "source": "Source assets and external storage",
+      "outcome": "preserve",
+      "status": "partial",
+      "next_action": "Bundled assets preserved byte-for-byte; external storage awaits database attachment"
+    },
+    {
+      "capability": "external providers",
+      "source": "Existing server integrations",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Connect required services and verify with user"
+    },
+    {
+      "capability": "public endpoints",
+      "source": "Existing API routes",
+      "outcome": "preserve",
+      "status": "imported",
+      "next_action": "Configure external callers and provider redirects for the published URL; runtime verification pending"
+    },
+    {
+      "capability": "callbacks",
+      "source": "Existing Google callbacks",
+      "outcome": "preserve",
+      "status": "imported",
+      "next_action": "Configure external callers and provider redirects for the published URL; runtime verification pending"
+    },
+    {
+      "capability": "webhooks",
+      "source": "Existing public hooks",
+      "outcome": "preserve",
+      "status": "imported",
+      "next_action": "Configure external callers and provider redirects for the published URL; runtime verification pending"
+    },
+    {
+      "capability": "schedules",
+      "source": "Existing tick/cron hooks",
+      "outcome": "preserve",
+      "status": "imported",
+      "next_action": "Configure external callers and provider redirects for the published URL; runtime verification pending"
+    },
+    {
+      "capability": "secrets",
+      "source": "Source .env excluded; platform LOVABLE_API_KEY present",
+      "outcome": "preserve",
+      "status": "partial",
+      "next_action": "Lovable AI key is present; external database and provider secrets await connection; source .env not copied"
+    },
+    {
+      "capability": "cutover",
+      "source": "Not published",
+      "outcome": "pending",
+      "status": "pending",
+      "next_action": "Publish only after user verification"
+    },
+    {
+      "capability": "verification",
+      "source": "Automatic compilation and startup only",
+      "outcome": "pending",
+      "status": "partial",
+      "next_action": "Compilation OK, home route test passed, Aura screen HTTP 200 without browser errors; authenticated business flows await database attachment and user verification"
+    }
+  ]
+}

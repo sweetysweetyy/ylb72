@@ -1,0 +1,1 @@
+- SkyTalky: src/skytalky, URL /skytalky/*, `skt_` tables (`skt_profiles`, `skt_channels`, `skt_channel_members`, `skt_messages`, `skt_message_reactions`) via `skt()`, `skt-attachments`/`skt-audio-notes` buckets, `.skytalky-theme` (also set on `<body>` for dialogs).

@@ -1,0 +1,1 @@
+CREATE POLICY lab_tool_executions_server_only ON public.lab_tool_executions FOR ALL TO service_role USING (true) WITH CHECK (true);

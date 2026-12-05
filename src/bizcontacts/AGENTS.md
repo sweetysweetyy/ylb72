@@ -1,0 +1,1 @@
+- Biz Contacts: src/bizcontacts, URL /bizcontacts/*, public share page /bizcontacts-share/$token, `biz_` tables via `biz()`, `bizcontacts-avatars`/`bizcontacts-documents` buckets, `.bizcontacts-theme` with `biz-` utilities/tokens (also set on <body> for dialogs); AI via resolveAppAiModel("bizcontacts").

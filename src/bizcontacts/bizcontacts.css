@@ -1,0 +1,71 @@
+/* Biz Contacts — Executive Wallet palette, scoped under .bizcontacts-theme so it never restyles other apps. */
+@theme inline {
+  --color-biz-ink: var(--biz-ink);
+  --color-biz-panel: var(--biz-panel);
+  --color-biz-line: var(--biz-line);
+  --color-biz-mute: var(--biz-mute);
+  --color-biz-cream: var(--biz-cream);
+  --color-biz-gold: var(--biz-gold);
+  --color-biz-signal: var(--biz-signal);
+  --color-biz-raised: var(--biz-raised);
+  --color-biz-kpi: var(--biz-kpi);
+  --color-biz-sky: var(--biz-sky);
+  --color-biz-sky-bg: var(--biz-sky-bg);
+  --color-biz-paper: var(--biz-paper);
+  --font-biz-display: "Fraunces", serif;
+  --font-biz-body: "Inter", sans-serif;
+  --font-biz-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.bizcontacts-theme {
+  --radius: 1.125rem;
+  --biz-ink: oklch(0.160 0.004 285.9);
+  --biz-panel: oklch(0.206 0.006 285.9);
+  --biz-line: oklch(0.287 0.007 285.9);
+  --biz-mute: oklch(0.636 0.009 293.8);
+  --biz-cream: oklch(0.938 0.014 84.6);
+  --biz-gold: oklch(0.749 0.090 83.5);
+  --biz-signal: oklch(0.702 0.196 40.7);
+  --biz-raised: oklch(0.232 0.008 285.8);
+  --biz-kpi: oklch(0.202 0.008 285.7);
+  --biz-sky: oklch(0.789 0.096 236.6);
+  --biz-sky-bg: oklch(0.294 0.045 232.9);
+  --biz-paper: oklch(1 0 0);
+  --biz-tex-a: oklch(0.292 0.009 295.0);
+  --biz-tex-b: oklch(0.183 0.004 286.0);
+
+  --background: var(--biz-ink);
+  --foreground: var(--biz-cream);
+  --card: var(--biz-panel);
+  --card-foreground: var(--biz-cream);
+  --popover: var(--biz-raised);
+  --popover-foreground: var(--biz-cream);
+  --primary: var(--biz-signal);
+  --primary-foreground: var(--biz-ink);
+  --secondary: var(--biz-raised);
+  --secondary-foreground: var(--biz-cream);
+  --muted: var(--biz-raised);
+  --muted-foreground: var(--biz-mute);
+  --accent: var(--biz-raised);
+  --accent-foreground: var(--biz-cream);
+  --destructive: oklch(0.65 0.2 25);
+  --destructive-foreground: var(--biz-paper);
+  --border: var(--biz-line);
+  --input: var(--biz-line);
+  --ring: var(--biz-gold);
+  color-scheme: dark;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-biz-body);
+  -webkit-tap-highlight-color: transparent;
+}
+.bizcontacts-theme * { border-color: var(--border); }
+
+@utility biz-tex {
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--biz-paper) 2.5%, transparent) 0 1px, transparent 1px 4px),
+    radial-gradient(120% 90% at 0% 0%, var(--biz-tex-a), var(--biz-tex-b) 60%);
+}
+@utility biz-no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}

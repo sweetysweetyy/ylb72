@@ -1,0 +1,5 @@
+- Autonomous work uses Smart Teams-owned configuration, execution logs and durable global leases; never import MyMackenzy's runner.
+- Agent ceilings and routine settings intersect on the server; prompts never grant tools or recipients.
+- Scheduled callbacks require a dedicated shared secret and an external scheduler; do not send a Supabase admin key over HTTP.
+- time_utc in st_routines is retained for compatibility but holds local wall time when configuration.timezone is set; next_run_at is always an absolute UTC timestamp.
+- Registry actions run with a per-user restricted client; uncertain in-flight actions are never retried automatically.- Smart Teams scheduled runs go through a durable queue in st_routine_runs (status queued/running, max 5 running); /api/public/st-hooks/step runs exactly one agent per invocation so each has its own execution budget.

@@ -1,0 +1,2 @@
+- SKY Chuck: src/skychuck, URL /skychuck/*, `chk_` tables (`chk_connected_apps`, `chk_api_call_logs`, `chk_chat_conversations`, `chk_chat_messages`, `chk_user_settings`), `.skychuck-theme` scoping all CSS; schema applied manually by the user in the Supabase SQL editor.
+- AI via resolveAppAiModel("skychuck"), falling back to the model saved in SKY Chuck settings; connected-app API keys use independent chk_encrypt_secret/chk_decrypt_secret Vault RPCs, restricted to service_role; await every crypto call and authorize ownership with context.supabase before decrypting.

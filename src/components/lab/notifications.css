@@ -1,0 +1,23 @@
+.lab-theme .lab-shell .topbar { display:flex; height:44px; margin-bottom:12px; }
+.lab-notification-bell { position:relative; width:40px; height:40px; border-radius:50%; border:1px solid var(--border); color:var(--foreground); background:var(--card); }
+.lab-notification-badge { position:absolute; right:-3px; top:-3px; min-width:19px; height:19px; padding:0 4px; display:grid; place-items:center; border-radius:999px; background:var(--destructive); color:var(--destructive-foreground); font-size:10px; font-weight:700; border:2px solid var(--card); }
+.lab-notification-panel { width:min(380px,calc(100vw - 24px)); padding:0; background:var(--card); color:var(--foreground); border-radius:8px; max-height:var(--radix-popover-content-available-height); overflow:hidden; }
+.lab-notification-header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 14px; border-bottom:1px solid var(--border); }
+.lab-notification-header h2 { font-size:14px; font-weight:600; }
+.lab-notification-list { max-height:min(420px,calc(100dvh - 160px)); overflow:auto; overscroll-behavior:contain; margin:0; padding:0; list-style:none; }
+.lab-notification-item { border-bottom:1px solid var(--border); }
+.lab-notification-item button { width:100%; height:auto; white-space:normal; text-align:left; justify-content:flex-start; align-items:flex-start; gap:10px; padding:14px; border-radius:0; }
+.lab-notification-item[data-unread=true] { background:var(--tiffany-soft); }
+.lab-notification-copy { min-width:0; flex:1; overflow-wrap:anywhere; }
+.lab-notification-copy strong { display:block; font-size:13px; font-weight:600; }
+.lab-notification-copy p { font-size:12px; line-height:1.5; margin:4px 0 8px; }
+.lab-notification-copy small { font-size:10px; color:var(--muted-foreground); }
+.lab-notification-icon { margin-top:2px; color:var(--tiffany); }
+.lab-notification-icon[data-level=success] { color:var(--green); }
+.lab-notification-icon[data-level=warning] { color:var(--amber); }
+.lab-notification-icon[data-level=critical] { color:var(--destructive); }
+.lab-notification-empty { padding:32px 16px; text-align:center; color:var(--muted-foreground); font-size:12px; }
+.lab-notification-error { padding:10px 14px; font-size:12px; color:var(--destructive); }
+.lab-notification-footer { padding:8px; display:flex; justify-content:center; border-top:1px solid var(--border); }
+.lab-theme .ck-toolbar { display:grid; grid-template-rows:repeat(2,minmax(44px,1fr)); gap:8px; width:64px; min-width:0; }
+.lab-theme .ck-toolbar > :is(.lab-notification-bell,.ck-spark) { width:100%; height:100%; min-height:44px; padding:0; border-radius:16px; }

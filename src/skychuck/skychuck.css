@@ -1,0 +1,61 @@
+/* SKY Chuck — every rule scoped under .skychuck-theme */
+.skychuck-theme {
+  --radius: 0.875rem;
+  --background: oklch(0.977 0.006 265);
+  --foreground: oklch(0.22 0.04 268);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.04 268);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.04 268);
+  --primary: oklch(0.58 0.2 280);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.955 0.015 270);
+  --secondary-foreground: oklch(0.3 0.05 268);
+  --muted: oklch(0.96 0.008 265);
+  --muted-foreground: oklch(0.52 0.03 265);
+  --accent: oklch(0.94 0.03 275);
+  --accent-foreground: oklch(0.3 0.08 275);
+  --destructive: oklch(0.6 0.22 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.92 0.01 265);
+  --input: oklch(0.92 0.01 265);
+  --ring: oklch(0.65 0.15 280);
+  --holo-1: oklch(0.78 0.13 220);
+  --holo-2: oklch(0.65 0.19 285);
+  --holo-3: oklch(0.58 0.2 280);
+  --gradient-holo: linear-gradient(135deg, oklch(0.8 0.12 320) 0%, oklch(0.72 0.16 285) 50%, oklch(0.8 0.12 220) 100%);
+  --gradient-holo-soft: linear-gradient(135deg, oklch(0.95 0.04 320) 0%, oklch(0.94 0.04 285) 50%, oklch(0.95 0.04 220) 100%);
+  --gradient-halo: radial-gradient(circle, oklch(0.8 0.12 250 / 0.45) 0%, oklch(0.85 0.1 300 / 0.2) 45%, transparent 70%);
+  --shadow-holo: 0 10px 30px -12px oklch(0.6 0.18 280 / 0.45);
+  --shadow-glow: 0 1px 2px oklch(0.4 0.05 265 / 0.04), 0 8px 24px -12px oklch(0.4 0.05 265 / 0.12);
+  --sidebar: oklch(0.985 0.004 265);
+  --sidebar-foreground: oklch(0.3 0.04 268);
+  --sidebar-primary: oklch(0.58 0.2 280);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.94 0.025 270);
+  --sidebar-accent-foreground: oklch(0.22 0.04 268);
+  --sidebar-border: oklch(0.93 0.01 265);
+  --sidebar-ring: oklch(0.65 0.15 280);
+  --skychuck-display: "Space Grotesk", "Inter", sans-serif;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+.skychuck-theme * { border-color: var(--border); }
+.skychuck-theme h1, .skychuck-theme h2, .skychuck-theme h3, .skychuck-theme h4,
+.skychuck-theme .font-display { font-family: var(--skychuck-display); letter-spacing: -0.02em; }
+.skychuck-theme .glass { background: var(--card); border: 1px solid var(--border); }
+.skychuck-theme .glass-strong { background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-glow); }
+.skychuck-theme .bento-card { background: var(--card); border: 1px solid var(--border); border-radius: 1.25rem; box-shadow: var(--shadow-glow); transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease; }
+.skychuck-theme .bento-card-hover:hover { transform: translateY(-2px); border-color: oklch(0.85 0.06 280); box-shadow: var(--shadow-holo); }
+.skychuck-theme .holo-text { background: var(--gradient-holo); background-clip: text; color: transparent; }
+.skychuck-theme .holo-border { position: relative; }
+.skychuck-theme .holo-border::before { content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; background: var(--gradient-holo); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; pointer-events: none; }
+.skychuck-theme .btn-holo { background: var(--gradient-holo); color: var(--primary-foreground); font-weight: 600; box-shadow: var(--shadow-holo); transition: transform .2s ease, box-shadow .2s ease, filter .2s ease; }
+.skychuck-theme .btn-holo:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.skychuck-theme .btn-holo:active { transform: translateY(0); }
+.skychuck-theme .bg-halo { background: var(--gradient-halo); }
+.skychuck-theme .badge-live { background: var(--accent); color: var(--accent-foreground); border: 1px solid var(--border); }
+.skychuck-theme .badge-live::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: #22c55e; margin-right: 6px; vertical-align: middle; animation: skychuck-pulse-dot 2s infinite; }
+@keyframes skychuck-pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }

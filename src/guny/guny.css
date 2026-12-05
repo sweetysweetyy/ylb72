@@ -1,0 +1,46 @@
+/* Mailcraft (Guny) — tokens scoped under .guny-theme */
+:root { --app-guny: oklch(0.63 0.19 37); }
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-canvas: var(--canvas);
+  --font-display: "Instrument Serif", Georgia, serif;
+  --shadow-soft: var(--shadow-soft);
+}
+.guny-theme {
+  --radius: 0.75rem;
+  --background: oklch(0.975 0.008 80);
+  --foreground: oklch(0.2 0.02 50);
+  --card: oklch(0.995 0.004 80);
+  --card-foreground: oklch(0.2 0.02 50);
+  --popover: oklch(0.995 0.004 80);
+  --popover-foreground: oklch(0.2 0.02 50);
+  --primary: oklch(0.63 0.19 37);
+  --primary-foreground: oklch(0.99 0.005 80);
+  --secondary: oklch(0.93 0.015 80);
+  --secondary-foreground: oklch(0.2 0.02 50);
+  --muted: oklch(0.94 0.012 80);
+  --muted-foreground: oklch(0.5 0.02 60);
+  --accent: oklch(0.9 0.05 160);
+  --accent-foreground: oklch(0.25 0.04 160);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(0.89 0.015 75);
+  --input: oklch(0.88 0.015 75);
+  --ring: oklch(0.63 0.19 37);
+  --ink: oklch(0.2 0.02 50);
+  --ink-foreground: oklch(0.97 0.01 80);
+  --canvas: oklch(0.93 0.014 78);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --shadow-soft: 0 12px 40px -16px color-mix(in oklab, var(--ink) 25%, transparent);
+  --font-sans: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  min-height: 100dvh;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+.guny-theme * { border-color: var(--border); }

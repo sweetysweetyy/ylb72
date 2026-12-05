@@ -1,0 +1,121 @@
+.dnamuse-theme {
+  --radius: 1.1rem;
+  --background: oklch(0.14 0.012 260);
+  --foreground: oklch(0.96 0.005 260);
+  --card: oklch(0.2 0.014 260 / 0.55);
+  --card-foreground: oklch(0.96 0.005 260);
+  --popover: oklch(0.19 0.014 260);
+  --popover-foreground: oklch(0.96 0.005 260);
+  --primary: oklch(0.97 0.005 260);
+  --primary-foreground: oklch(0.16 0.012 260);
+  --secondary: oklch(0.26 0.014 260 / 0.7);
+  --secondary-foreground: oklch(0.94 0.005 260);
+  --muted: oklch(0.24 0.012 260 / 0.6);
+  --muted-foreground: oklch(0.7 0.015 260);
+  --accent: oklch(0.3 0.02 260 / 0.7);
+  --accent-foreground: oklch(0.97 0.005 260);
+  --destructive: oklch(0.65 0.2 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(1 0 0 / 0.09);
+  --input: oklch(1 0 0 / 0.12);
+  --ring: oklch(0.78 0.12 220);
+  --dna-glass: oklch(0.22 0.015 260 / 0.5);
+  --dna-glass-strong: oklch(0.2 0.015 260 / 0.78);
+  --dna-holo-1: oklch(0.8 0.14 200);
+  --dna-holo-2: oklch(0.78 0.15 320);
+  --dna-holo-3: oklch(0.86 0.13 85);
+  --dna-gradient-holo: linear-gradient(115deg, var(--dna-holo-1), var(--dna-holo-2) 45%, var(--dna-holo-3));
+  --dna-shadow-float: 0 20px 60px -20px oklch(0 0 0 / 0.7), 0 1px 0 0 oklch(1 0 0 / 0.06) inset;
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+
+.dnamuse-theme * {
+  border-color: var(--border);
+}
+
+.dnamuse-theme .dna-glass {
+  background: var(--dna-glass);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--border);
+  box-shadow: var(--dna-shadow-float);
+}
+
+.dnamuse-theme .dna-glass-strong {
+  background: var(--dna-glass-strong);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid var(--border);
+  box-shadow: var(--dna-shadow-float);
+}
+
+.dnamuse-theme .dna-text-holo {
+  background: var(--dna-gradient-holo);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: dna-holo-shift 8s ease-in-out infinite;
+}
+
+.dnamuse-theme .dna-bg-holo {
+  background: var(--dna-gradient-holo);
+  background-size: 200% 100%;
+  animation: dna-holo-shift 8s ease-in-out infinite;
+}
+
+.dnamuse-theme .dna-holo-ring {
+  position: relative;
+}
+
+.dnamuse-theme .dna-holo-ring::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--dna-gradient-holo);
+  background-size: 200% 100%;
+  animation: dna-holo-shift 6s ease-in-out infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.dnamuse-theme .dna-board-grid {
+  background-image: radial-gradient(oklch(1 0 0 / 0.07) 1px, transparent 1px);
+}
+
+@keyframes dna-holo-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes dna-thinking {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.dnamuse-theme .dna-thinking-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.dnamuse-theme .dna-thinking-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--dna-gradient-holo);
+  opacity: 0.6;
+  animation: dna-thinking 1.4s linear infinite;
+}
+
+.dnamuse-theme .dna-aurora {
+  background:
+    radial-gradient(40% 50% at 15% 10%, oklch(0.55 0.15 220 / 0.22), transparent 70%),
+    radial-gradient(35% 45% at 85% 90%, oklch(0.55 0.17 320 / 0.18), transparent 70%),
+    radial-gradient(30% 40% at 70% 15%, oklch(0.7 0.12 85 / 0.1), transparent 70%);
+}

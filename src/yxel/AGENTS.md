@@ -1,0 +1,5 @@
+- Yxel: src/yxel, URL /yxel/*, `yx_` tables (`yx_designs`, `yx_brand_kits`, `yx_community_assets`) via `yx()`, `yxel-assets` bucket, `.yxel-theme` (also set on `<body>` for dialogs); AI model falls back to resolveAppAiModel("yxel") when the editor sends none.
+- Editor dialogs share `ArtboardThumb`/`captureZip` (html-to-image + lib/zip.ts) for previews and ZIP export — avoids extra dependencies.
+- Multi-page designs: `yx_designs.pages` holds every page; page 1 is also written to `background`/`elements` so legacy readers keep working; `doc.activePage` lives inside the doc so undo/redo restores page operations.
+- Retouch: image+mask resized to `aiEditSize` before the AI call, result composited back only inside the painted area (pixel-lock); intermediate steps stay in browser memory and only the validated image is uploaded (`saveRetouch`).
+- Yxel model pickers list only models present in src/generated/ai-gateway (gpt-image-2 / gpt-image-1-mini for images), because unknown ids fail typecheck and at the Gateway.

@@ -1,0 +1,64 @@
+/* Yxel (Forma) studio — every token is scoped to .yxel-theme so the Lab and other apps keep their look. */
+@theme inline {
+  --color-accent-soft: var(--accent-soft);
+  --color-canvas-bg: var(--canvas-bg);
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --shadow-island: var(--shadow-island);
+  --shadow-artboard: var(--shadow-artboard);
+}
+
+.yxel-theme {
+  --radius: 0.875rem;
+  --background: oklch(0.982 0.004 85);
+  --foreground: oklch(0.18 0.012 270);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.012 270);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.012 270);
+  --primary: oklch(0.2 0.015 270);
+  --primary-foreground: oklch(0.985 0.004 85);
+  --secondary: oklch(0.95 0.006 85);
+  --secondary-foreground: oklch(0.2 0.015 270);
+  --muted: oklch(0.95 0.006 85);
+  --muted-foreground: oklch(0.52 0.012 270);
+  --accent: oklch(0.6 0.22 285);
+  --accent-foreground: oklch(0.99 0 0);
+  --accent-soft: oklch(0.94 0.04 285);
+  --destructive: oklch(0.58 0.22 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.9 0.006 85);
+  --input: oklch(0.9 0.006 85);
+  --ring: oklch(0.6 0.22 285);
+  --canvas-bg: oklch(0.945 0.005 85);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.982 0.004 85);
+  --sidebar-foreground: oklch(0.18 0.012 270);
+  --sidebar-primary: oklch(0.2 0.015 270);
+  --sidebar-primary-foreground: oklch(0.985 0.004 85);
+  --sidebar-accent: oklch(0.95 0.006 85);
+  --sidebar-accent-foreground: oklch(0.2 0.015 270);
+  --sidebar-border: oklch(0.9 0.006 85);
+  --sidebar-ring: oklch(0.6 0.22 285);
+  --gradient-accent: linear-gradient(135deg, oklch(0.6 0.22 285), oklch(0.68 0.2 330));
+  --shadow-island: 0 1px 2px oklch(0.2 0.015 270 / 6%), 0 12px 32px -8px oklch(0.2 0.015 270 / 18%);
+  --shadow-artboard: 0 2px 6px oklch(0.2 0.015 270 / 6%), 0 30px 60px -20px oklch(0.2 0.015 270 / 25%);
+  font-family: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+.yxel-theme * { border-color: var(--border); }
+
+@utility bg-gradient-accent {
+  background-image: var(--gradient-accent);
+}
+
+@keyframes yxel-march {
+  to { stroke-dashoffset: -16; }
+}
+@utility mask-march {
+  animation: yxel-march 0.6s linear infinite;
+}

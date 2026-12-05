@@ -1,0 +1,3 @@
+- SkyLynk: src/skylynk, URL /skylynk/* (dashboard = generator, analytics), public redirect /skylynk-r/$code, `sl_` tables (`sl_links`, `sl_visits`) and RPCs (`sl_track_link_visit`, `sl_get_link_analytics`) via `sl()`, `.skylynk-theme` scoping all CSS; no AI.
+- QR codes render through components/Qr.tsx on the existing `qrcode` package (paper path first, ink path last) — avoids adding qrcode.react.
+- Schema is applied manually by the user in their Supabase SQL editor; keep it idempotent.

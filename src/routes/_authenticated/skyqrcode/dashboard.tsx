@@ -1,0 +1,3 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { Generator } from '@/skyqrcode/components/Generator';
+export const Route = createFileRoute('/_authenticated/skyqrcode/dashboard')({ head: () => ({ meta: [{ title: 'SkyQRCode · Générateur QR' }, { name: "description", content: 'Transformez vos URL en QR codes statiques ou dynamiques et retrouvez votre historique.' }, { property: "og:title", content: 'SkyQRCode · Générateur QR' }, { property: "og:description", content: 'Transformez vos URL en QR codes statiques ou dynamiques et retrouvez votre historique.' }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: Generator });

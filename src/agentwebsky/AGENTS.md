@@ -1,0 +1,1 @@
+- AgentWebSky: src/agentwebsky, URL /agentwebsky/*, `aws_` tables (`aws_sites`, `aws_tasks`, `aws_agent_settings`) via `aws()`, `.agentwebsky-theme` (also set on `<body>` for dialogs); OAuth callback at /api/public/agentwebsky-google/callback, cron at /api/public/agentwebsky-hooks/agent; AI via resolveAppAiModel("agentwebsky").
