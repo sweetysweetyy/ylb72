@@ -216,7 +216,7 @@ Tu peux AGIR réellement dans les applications du laboratoire auxquelles tu as a
             }
             const tool = odooTools.find((t) => t.name === name);
             if (!tool) return "ERREUR: outil inconnu.";
-            return runOdooTool(creds, uid, tool, args);
+            return runOdooTool(creds, uid, tool, args, { db: supabase, userId });
           },
           { maxTokens: 3000 },
         );

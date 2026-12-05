@@ -13,7 +13,7 @@ import { commerceActions } from "./assistant-commerce-actions.server";
 import { bridgeActions } from "./assistant-bridge-actions.server";
 import { crossActions } from "./assistant-cross-actions.server";
 import { executeToolOnce, readOnlyTool } from './tool-execution.server';
-import { ACTION_BASE_CLIENT, hardenToolGroup } from './cross-app-rules.server';
+import { ACTION_BASE_CLIENT, hardenToolGroup, strictToolInput } from './cross-app-rules.server';
 
 // Names + descriptions of every Google Workspace tool (Gmail, Agenda, Drive, Docs, Sheets, Slides, Forms, Tâches, Contacts, Blogger).
 const googleToolCatalog = Object.entries(buildAllTools("00000000-0000-0000-0000-000000000000", "voice")).map(([name, t]) => ({ name, description: (t as { description?: string }).description ?? "" }));
@@ -60,7 +60,7 @@ const appActions: Record<string, Record<string, Action>> = {
     },
     creer_mission_smartteams: {
       description: "Créer une mission (tâche) réelle pour une équipe Smart Teams. team = nom de l'équipe, agent = nom d'agent facultatif.",
-      input: z.object({ team: z.string().describe('Nom de l’équipe Smart Teams.'), title: z.string().describe('Titre de la mission.'), brief: z.string().optional().describe('Instructions ; défaut chaîne vide.'), agent: z.string().optional().describe('Nom de l’agent ; absent : aucune affectation individuelle.') }).strict(),
+      input: z.object({ team: z.string().trim().min(1).describe('Nom de l’équipe Smart Teams.'), title: z.string().trim().min(1).describe('Titre de la mission.'), brief: z.string().optional().describe('Instructions ; défaut chaîne vide.'), agent: z.string().optional().describe('Nom de l’agent ; absent : aucune affectation individuelle.') }).strict(),
       run: async ({ db, userId }, i) => {
         const { data: all } = await db.from("st_teams").select("id,name").eq("user_id", userId).order("created_at", { ascending: true });
         if (!all?.length) return { error: "Aucune équipe Smart Teams : créez d'abord une équipe." };
@@ -74,7 +74,8 @@ const appActions: Record<string, Record<string, Action>> = {
         const note = match ? undefined : `Équipe « ${i.team} » introuvable : mission affectée à « ${team.name} ».`;
         let agentId: string | null = null;
         if (i.agent) {
-          const { data: a } = await db.from("st_agents").select("id").eq("user_id", userId).ilike("name", `%${i.agent}%`).limit(1);
+          const { data: a } = await db.from("st_agents").select("id").eq("user_id", userId).eq("team_id", team.id).ilike("name", `%${i.agent}%`).limit(2);
+          if (a?.length !== 1) throw new Error("Agent introuvable ou ambigu dans cette équipe.");
           agentId = a?.[0]?.id ?? null;
         }
         const payload = { team_id: team.id, title: i.title.slice(0, 200), brief: i.brief ?? "", agent_id: agentId };
@@ -89,7 +90,7 @@ const appActions: Record<string, Record<string, Action>> = {
   ocktavus: {
     joindre_fichier: {
       description: "Importer le fichier original joint à Aura dans Google Drive. attachment_index est l'index de la pièce jointe ; folder_id est le dossier cible facultatif.",
-      input: z.object({ attachment_index: z.number().int().min(0), folder_id: z.string().optional() }),
+      input: z.object({ attachment_index: z.number().int().min(0).describe("Index du fichier joint à importer."), folder_id: z.string().min(1).optional().describe("Dossier Google Drive cible ; absent : racine du Drive.") }).strict(),
       run: async ({ userId, attachments }, i) => {
         const file = attachments?.[i.attachment_index];
         if (!file) throw new Error("Pièce jointe introuvable.");
@@ -108,9 +109,9 @@ const appActions: Record<string, Record<string, Action>> = {
     },
     executer_google: {
       description: `Exécuter réellement une tâche Google (Gmail, Agenda, Drive, Docs, Sheets, Slides, Forms, Tâches, Contacts, Blogger) avec la connexion Google partagée de l'utilisateur. input = { outil, parametres }. Outils : ${googleToolCatalog.map((t) => t.name).join(", ")}.`,
-      input: z.object({ outil: z.string(), parametres: z.record(z.string(), z.any()).optional() }),
+      input: z.object({ outil: z.string().min(1).describe("Nom exact de l’outil Google à exécuter."), parametres: z.record(z.string(), z.json()).optional().describe("Arguments validés par le schéma strict de l’outil choisi ; absent : objet vide.") }).strict(),
       run: async ({ db, userId }, i) => {
-        const { data: conn } = await db.from("gmail_connection_status").select("google_email").maybeSingle();
+        const { data: conn } = await db.from("gmail_connection_status").select("google_email").eq("user_id", userId).maybeSingle();
         if (!conn) return "Aucun compte Google connecté. Demande à l'utilisateur d'aller dans Paramètres → Connexion Google.";
         const { data: settings } = await db.from("user_settings").select("timezone,email_greeting,email_signature,email_tone").eq("user_id", userId).maybeSingle();
         const tools = buildAllTools(userId, "voice", {
@@ -132,10 +133,10 @@ const appActions: Record<string, Record<string, Action>> = {
     lire_donnees: {
       description: "Lire les idées et l'activité récentes de l'utilisateur.",
       input: z.object({}),
-      run: async ({ db }) => {
+      run: async ({ db, userId }) => {
         const [ideas, activity] = await Promise.all([
-          db.from("ideas").select("id,title,description,created_at").order("created_at", { ascending: false }).limit(50),
-          db.from("lab_activity").select("kind,app_key,seconds_saved,created_at").order("created_at", { ascending: false }).limit(100),
+          db.from("ideas").select("id,title,description,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
+          db.from("lab_activity").select("kind,app_key,seconds_saved,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
         ]);
         if (ideas.error || activity.error) throw new Error("Lecture impossible");
         return { ideas: ideas.data, activity: activity.data };
@@ -143,7 +144,7 @@ const appActions: Record<string, Record<string, Action>> = {
     },
     creer_idee: {
       description: "Enregistrer une nouvelle idée dans le laboratoire.",
-      input: z.object({ title: z.string(), description: z.string() }),
+      input: z.object({ title: z.string().trim().min(1).max(150).describe("Titre de l’idée du laboratoire."), description: z.string().trim().min(1).max(5000).describe("Contenu détaillé de cette idée.") }).strict(),
       run: async ({ db, userId }, i) => {
         const { data, error } = await db.from("ideas").insert({ user_id: userId, title: String(i.title).slice(0, 150), description: String(i.description).slice(0, 5000) }).select("id,title").single();
         if (error) throw new Error(error.message);
@@ -154,12 +155,12 @@ const appActions: Record<string, Record<string, Action>> = {
   memotrack: {
     importer_audio_skycloud: {
       description: "Importer un fichier audio SKY CLOUD dans MemoTrack : transcription réelle puis génération complète du mémo (résumé, décisions, actions, scores). file_id accepte l'identifiant du fichier OU son nom.",
-      input: z.object({ file_id: z.string() }),
+      input: z.object({ file_id: z.string().trim().min(1).describe("Identifiant ou nom du fichier audio SKY CLOUD à transcrire.") }).strict(),
       run: async ({ db, userId }, i) => {
         const ref = i.file_id.trim();
         const cols = "id,name,mime_type,size,storage_path,encrypted";
         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref);
-        const base = () => db.from("skycloud_files").select(cols).is("deleted_at", null);
+        const base = () => db.from("skycloud_files").select(cols).eq("user_id", userId).is("deleted_at", null);
         let { data: f, error } = isUuid
           ? await base().eq("id", ref).maybeSingle()
           : await base().ilike("name", ref.replace(/[%_]/g, "\\$&")).order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -186,7 +187,13 @@ const appActions: Record<string, Record<string, Action>> = {
     },
     creer_memo: {
       description: "Enregistrer un mémo MemoTrack à partir du contenu réellement lu dans une pièce jointe (PDF, PNG ou MP3). Fournir le contenu extrait, résumé, décisions et actions sans inventer de scores.",
-      input: z.object({ title: z.string(), transcript: z.string().min(1), summary: z.string(), decisions: z.array(z.string()), actions: z.array(z.object({ task: z.string(), owner: z.string().optional(), deadline: z.string().optional() })) }),
+      input: z.object({
+        title: z.string().trim().min(1).max(160).describe("Titre du mémo à enregistrer."),
+        transcript: z.string().min(1).describe("Transcription réelle du contenu fourni."),
+        summary: z.string().min(1).describe("Résumé fidèle de cette transcription."),
+        decisions: z.array(z.string().min(1)).describe("Décisions réellement prises ; liste vide si aucune."),
+        actions: z.array(z.object({ task: z.string().min(1).describe("Action décidée lors de la réunion."), owner: z.string().optional().describe("Responsable cité ; absent : non affecté."), deadline: z.string().optional().describe("Échéance citée ; absent : non définie.") }).strict()).describe("Actions réellement décidées ; liste vide si aucune."),
+      }).strict(),
       run: async ({ db, userId }, i) => {
         const { data, error } = await db.from("calendsky_meetings").insert({ user_id: userId, title: i.title.slice(0, 160), transcript: i.transcript, summary: i.summary, decisions: i.decisions, actions: i.actions }).select("id,title,summary").single();
         if (error) throw new Error(error.message);
@@ -196,17 +203,17 @@ const appActions: Record<string, Record<string, Action>> = {
     lister_reunions: {
       description: "Lister les mémos de réunion récents avec résumé et scores.",
       input: z.object({}),
-      run: async ({ db }) => {
-        const { data, error } = await db.from("calendsky_meetings").select("id,title,meeting_date,summary,score_global,sentiment,category").order("meeting_date", { ascending: false }).limit(20);
+      run: async ({ db, userId }) => {
+        const { data, error } = await db.from("calendsky_meetings").select("id,title,meeting_date,summary,score_global,sentiment,category").eq("user_id", userId).order("meeting_date", { ascending: false }).limit(20);
         if (error) throw new Error(error.message);
         return data;
       },
     },
     detail_reunion: {
       description: "Obtenir décisions, actions, risques et prochaines étapes d'une réunion (par id).",
-      input: z.object({ id: z.string() }),
-      run: async ({ db }, i) => {
-        const { data, error } = await db.from("calendsky_meetings").select("title,meeting_date,summary,decisions,actions,risks,next_steps,participants").eq("id", i.id).maybeSingle();
+      input: z.object({ id: z.string().uuid().describe("Identifiant du mémo accessible à lire.") }).strict(),
+      run: async ({ db, userId }, i) => {
+        const { data, error } = await db.from("calendsky_meetings").select("title,meeting_date,summary,decisions,actions,risks,next_steps,participants").eq("user_id", userId).eq("id", i.id).maybeSingle();
         if (error) throw new Error(error.message);
         return data ?? "Réunion introuvable";
       },
@@ -215,10 +222,12 @@ const appActions: Record<string, Record<string, Action>> = {
   angelo: {
     joindre_fichier: {
       description: "Joindre le fichier original fourni à Aura à une facture Odoo existante. attachment_index = index du fichier, odoo_id = id de facture vérifié.",
-      input: z.object({ attachment_index: z.number().int().min(0), odoo_id: z.number().int().positive() }),
+      input: z.object({ attachment_index: z.number().int().min(0).describe("Index de la pièce jointe à enregistrer."), odoo_id: z.number().int().positive().describe("Identifiant de votre facture Odoo synchronisée.") }).strict(),
       run: async ({ db, userId, attachments }, i) => {
         const file = attachments?.[i.attachment_index];
         if (!file) throw new Error("Pièce jointe introuvable.");
+        const { data: invoice, error: invoiceError } = await db.from("angelo_invoices_cache").select("odoo_id").eq("user_id", userId).eq("odoo_id", i.odoo_id).maybeSingle();
+        if (invoiceError || !invoice) throw new Error("Facture inaccessible : synchronisez vos factures avant de joindre ce fichier.");
         const engine = await import("@/angelo/lib/angelo-engine.server");
         const { odooAuthenticate, odooExecute } = await import("./odoo.server");
         const creds = await engine.loadConnection(db, userId);
@@ -242,7 +251,7 @@ const appActions: Record<string, Record<string, Action>> = {
     },
     lancer_analyse: {
       description: "Lancer l'analyse complète : synchronisation puis relances automatiques selon les règles.",
-      input: z.object({ confirmed: z.boolean() }),
+      input: z.object({ confirmed: z.boolean().describe("Autorisation explicite de lancer les relances réelles.") }).strict(),
       run: async ({ db, userId }, i) => {
         if (!i.confirmed) return "Demande d'abord une confirmation orale explicite.";
         return (await import("@/angelo/lib/angelo-engine.server")).runAnalysis(db, userId, "manual");
@@ -250,7 +259,7 @@ const appActions: Record<string, Record<string, Action>> = {
     },
     envoyer_relance: {
       description: "Envoyer une relance email pour une facture (odoo_id).",
-      input: z.object({ odoo_id: z.number(), confirmed: z.boolean() }),
+      input: z.object({ odoo_id: z.number().int().positive().describe("Identifiant de votre facture synchronisée à relancer."), confirmed: z.boolean().describe("Autorisation explicite d’envoyer cette relance.") }).strict(),
       run: async ({ db, userId }, i) => {
         if (!i.confirmed) return "Demande d'abord une confirmation orale explicite.";
         const engine = await import("@/angelo/lib/angelo-engine.server");
@@ -305,6 +314,21 @@ const appActions: Record<string, Record<string, Action>> = {
   ...Object.fromEntries(Object.entries(skyActions).map(([app, actions]) => [app, hardenLabActions(app, actions)])),
   ...moreActions,
 };
+
+// Inline actions retain their names and defaults, but never bypass replay protection.
+for (const app of ["lab", "memotrack", "angelo", "ocktavus", "smartteams", "skyachat", "skyfacturation"]) {
+  for (const [name, def] of Object.entries(appActions[app] ?? {})) {
+    const input = strictToolInput(def.input);
+    appActions[app][name] = { ...def, input, run: async (ctx, raw) => {
+      const parsed = input.parse(raw);
+      const scoped = { ...ctx, db: scopedClient(ctx.db, ctx.userId) };
+      if (readOnlyTool(name) || name === "outils_google" || name === "executer_google" || name === "creer_mission_smartteams" || parsed.confirmed === false) return def.run(scoped, parsed);
+      const file = typeof parsed.attachment_index === "number" ? ctx.attachments?.[parsed.attachment_index] : undefined;
+      const fingerprint = file ? { args: parsed, attachment: { name: file.name, mime: file.mime, data: file.data } } : parsed;
+      return executeToolOnce(ctx.userId, `${app}__${name}`, fingerprint, () => def.run(scoped, parsed));
+    } };
+  }
+}
 
 // Merge by app so workflow actions supplement, rather than replace, existing reads.
 // Lots 3-4 (commerce, lab operations, workflows): strict inputs and once-only writes.

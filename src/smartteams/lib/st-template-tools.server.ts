@@ -1,18 +1,27 @@
 import type { Discovery, Analysis } from "@/kooky/lib/kooky-ai.server";
 import { z } from "zod";
+import { executeToolOnce } from "@/lib/tool-execution.server";
 import type { Ctx } from "@/lib/assistant-apps.server";
 import type { ProfessionalConfig } from "./autonomy";
 import { isOverdueInvoice } from "./st-template-policy";
 
-const slides = z.object({ title: z.string().min(2).max(120), slides: z.array(z.object({ headline: z.string().min(1).max(150), body: z.string().min(1).max(800), visual: z.string().min(1).max(500) })).length(5) });
+export const slides = z.object({
+  title: z.string().trim().min(2).max(120).describe("Titre du carrousel à enregistrer pour validation humaine."),
+  slides: z.array(z.object({
+    headline: z.string().trim().min(1).max(150).describe("Accroche de cette diapositive."),
+    body: z.string().trim().min(1).max(800).describe("Texte de cette diapositive."),
+    visual: z.string().trim().min(1).max(500).describe("Description du visuel à produire ultérieurement ; aucune image publiée."),
+  }).strict()).length(5).describe("Les cinq diapositives du carrousel, dans leur ordre de lecture."),
+}).strict();
+const emptyInput = z.object({}).strict();
 export const templateTools = [
-  { name: "sttemplates__sourcer", app: "sttemplates", action: "sourcer", description: "Recherche réelle KOOKY sur la cible configurée, avec qualification et coordonnées vérifiées. Une entreprise par passage, aucune écriture Odoo.", kind: "write" as const, parameters: { type: "object", properties: {}, required: [] } },
-  { name: "sttemplates__factures_retard", app: "sttemplates", action: "factures_retard", description: "Lire les factures SkyVente réellement échues, non réglées, selon le seuil et le fuseau configurés. Au maximum deux factures à relancer.", kind: "read" as const, parameters: { type: "object", properties: {}, required: [] } },
+  { name: "sttemplates__sourcer", app: "sttemplates", action: "sourcer", description: "Recherche réelle KOOKY sur la cible configurée, avec qualification et coordonnées vérifiées. Une entreprise par passage, aucune écriture Odoo.", kind: "write" as const, parameters: z.toJSONSchema(emptyInput) },
+  { name: "sttemplates__factures_retard", app: "sttemplates", action: "factures_retard", description: "Lire les factures SkyVente réellement échues, non réglées, selon le seuil et le fuseau configurés. Au maximum deux factures à relancer.", kind: "read" as const, parameters: z.toJSONSchema(emptyInput) },
   { name: "sttemplates__carrousel", app: "sttemplates", action: "carrousel", description: "Enregistrer un carrousel Coussel complet de cinq slides pour validation humaine, sans images ni publication.", kind: "draft" as const,
-    parameters: { type: "object", properties: { title: { type: "string" }, slides: { type: "array", minItems: 5, maxItems: 5, items: { type: "object", properties: { headline: { type: "string" }, body: { type: "string" }, visual: { type: "string" } }, required: ["headline", "body", "visual"] } } }, required: ["title", "slides"] } },
+    parameters: z.toJSONSchema(slides) },
 ];
 const check = (error: { message: string } | null) => { if (error) throw new Error(error.message); };
-export async function runTemplateTool(ctx: Ctx, config: ProfessionalConfig, name: string, args: Record<string, unknown>) {
+async function executeTemplateTool(ctx: Ctx, config: ProfessionalConfig, name: string, args: Record<string, unknown>) {
   const meta = config.template; if (!meta) throw new Error("Configuration de modèle absente.");
   if (name === "sttemplates__sourcer") {
     if (meta.id !== "prospection-b2b") throw new Error("Sourcing non autorisé.");
@@ -46,4 +55,13 @@ export async function runTemplateTool(ctx: Ctx, config: ProfessionalConfig, name
     return { id: carousel.data.id, title: data.title, slides: 5, open: "/coussel", images_generees: false };
   }
   throw new Error("Outil de modèle inconnu.");
+}
+
+/** Claim before AI generation and all inserts; configuration participates in replay identity. */
+export async function runTemplateTool(ctx: Ctx, config: ProfessionalConfig, name: string, args: Record<string, unknown>) {
+  const tool = templateTools.find(t => t.name === name);
+  if (!tool) throw new Error("Outil de modèle inconnu.");
+  const parsed = name === "sttemplates__carrousel" ? slides.parse(args) : emptyInput.parse(args);
+  if (tool.kind === "read") return executeTemplateTool(ctx, config, name, parsed);
+  return executeToolOnce(ctx.userId, name, { template: config.template, timezone: config.timezone, args: parsed }, () => executeTemplateTool(ctx, config, name, parsed));
 }

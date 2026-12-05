@@ -1,3 +1,7 @@
+import { z } from "zod";
+import type { Ctx } from "@/lib/assistant-apps.server";
+import { executeToolOnce } from "@/lib/tool-execution.server";
+import { odooToolInput } from "./odoo-tool-input";
 /** Client Odoo léger via JSON-RPC (aucune dépendance externe). */
 
 export type OdooCreds = {
@@ -13,6 +17,7 @@ async function rpc<T>(creds: OdooCreds, service: string, method: string, args: u
   const base = creds.url.replace(/\/+$/, "");
   const res = await fetch(`${base}/jsonrpc`, {
     method: "POST",
+    redirect: "error",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       jsonrpc: "2.0",
@@ -343,41 +348,32 @@ export function buildOdooTools(modules: string[]): OdooTool[] {
       for (const [f, desc] of Object.entries(wm.fields)) {
         fieldProps[f] = { description: desc };
       }
+      const createSchema = odooToolInput(wm.model, "create", wm.fields);
+      const writeSchema = odooToolInput(wm.model, "write", wm.fields);
+      const idSchema = odooToolInput(wm.model, "action", {});
       tools.push({
         name: `odoo_create_${wm.model.replace(/\./g, "_")}`,
         description: `Créer un(e) ${wm.label} dans Odoo (module ${key}).`,
-        parameters: { type: "object", properties: fieldProps },
+        parameters: z.toJSONSchema(createSchema),
         module: key, model: wm.model, kind: "create",
       });
       tools.push({
         name: `odoo_update_${wm.model.replace(/\./g, "_")}`,
         description: `Modifier un(e) ${wm.label} existant(e) dans Odoo.`,
-        parameters: {
-          type: "object",
-          properties: { id: { type: "number", description: "id numérique de l'enregistrement" }, ...fieldProps },
-          required: ["id"],
-        },
+        parameters: z.toJSONSchema(writeSchema),
         module: key, model: wm.model, kind: "write",
       });
       tools.push({
         name: `odoo_delete_${wm.model.replace(/\./g, "_")}`,
         description: `Supprimer un(e) ${wm.label} dans Odoo.`,
-        parameters: {
-          type: "object",
-          properties: { id: { type: "number", description: "id numérique de l'enregistrement" } },
-          required: ["id"],
-        },
+        parameters: z.toJSONSchema(idSchema),
         module: key, model: wm.model, kind: "unlink",
       });
       for (const [method, desc] of Object.entries(wm.actions ?? {})) {
         tools.push({
           name: `odoo_${method}_${wm.model.replace(/\./g, "_")}`,
           description: `${desc} (${wm.label}, Odoo).`,
-          parameters: {
-            type: "object",
-            properties: { id: { type: "number", description: "id numérique de l'enregistrement" } },
-            required: ["id"],
-          },
+          parameters: z.toJSONSchema(idSchema),
           module: key, model: wm.model, kind: "action", action: method,
         });
       }
@@ -421,26 +417,72 @@ export function sanitizeOdooValues(raw: Record<string, unknown>): Record<string,
   return out;
 }
 
-/** Exécute un outil Odoo et retourne un résumé textuel pour l'agent. */
+/** Verify the saved connection before any ERP access; never fingerprint credentials. */
+async function ownedConnection(ctx: Ctx, creds: OdooCreds) {
+  z.string().uuid().parse(ctx.userId);
+  const { data, error } = await ctx.db.from("odoo_connections").select("url,db,username,api_key").eq("user_id", ctx.userId).maybeSingle();
+  if (error || !data || data.url.replace(/\/+$/, "") !== creds.url.replace(/\/+$/, "") || data.db !== creds.database || data.username !== creds.username || data.api_key !== creds.apiKey) {
+    throw new Error("Connexion Odoo inaccessible pour cet utilisateur.");
+  }
+}
+
+/** Authorize against the active Odoo company and Odoo's own record ACLs. */
+async function companyScope(creds: OdooCreds, uid: number) {
+  const users = await executeKw(creds, uid, "res.users", "read", [[uid]], { fields: ["company_id"] }) as OdooRow[];
+  const company = users[0]?.["company_id"];
+  if (!Array.isArray(company) || typeof company[0] !== "number") throw new Error("Société Odoo active introuvable.");
+  return company[0];
+}
+async function authorizeRecord(creds: OdooCreds, uid: number, model: string, id: number, company: number) {
+  const metadata = await executeKw(creds, uid, model, "fields_get", [], { attributes: ["type"] }) as Record<string, unknown>;
+  const companyField = Object.hasOwn(metadata, "company_id");
+  const domain: unknown[] = [["id", "=", id]];
+  if (companyField) domain.push("|", ["company_id", "=", false], ["company_id", "=", company]);
+  const rows = await executeKw(creds, uid, model, "search_read", [domain], { fields: ["id"], limit: 1, context: { allowed_company_ids: [company] } }) as OdooRow[];
+  if (!rows.length) throw new Error("Enregistrement Odoo introuvable ou hors de votre société active.");
+}
+
+/** Strict runtime schema and durable replay protection for every ERP mutation. */
 export async function runOdooTool(
-  creds: OdooCreds, uid: number, tool: OdooTool, args: Record<string, unknown>,
+  creds: OdooCreds, uid: number, tool: OdooTool, args: Record<string, unknown>, ctx: Ctx,
 ): Promise<string> {
-  const { id: rawId, ...raw } = args;
-  const values = sanitizeOdooValues(raw);
-  const id = typeof rawId === "string" && /^\d+$/.test(rawId.trim()) ? Number(rawId) : rawId;
-  if (tool.kind === "create") {
-    const newId = await executeKw(creds, uid, tool.model, "create", [values]);
-    return `Créé avec succès dans ${tool.model}, id=${newId}.`;
+  const model = ODOO_MODULE_WRITES[tool.module]?.find(m => m.model === tool.model);
+  if (!model || (tool.kind === "action" && (!tool.action || !Object.hasOwn(model.actions ?? {}, tool.action)))) throw new Error("Outil Odoo non autorisé.");
+  const normalized = { ...sanitizeOdooValues(args) };
+  if (typeof normalized["id"] === "string" && /^\d+$/.test(normalized["id"])) normalized["id"] = Number(normalized["id"]);
+  const parsed = odooToolInput(tool.model, tool.kind, model.fields).parse(normalized);
+  await ownedConnection(ctx, creds);
+  const company = await companyScope(creds, uid);
+  const { id, ...values } = parsed;
+  if (typeof id === "number") await authorizeRecord(creds, uid, tool.model, id, company);
+  const relations: Record<string, string> = { partner_id: "res.partner", parent_id: "knowledge.article", project_id: "project.project", department_id: "hr.department", mailing_model_id: "ir.model" };
+  for (const [key, target] of Object.entries(relations)) {
+    const value = values[key];
+    if (typeof value === "number") await authorizeRecord(creds, uid, target, value, company);
   }
-  if (typeof id !== "number") throw new Error("Paramètre 'id' (numérique) requis.");
-  if (tool.kind === "write") {
-    await executeKw(creds, uid, tool.model, "write", [[id], values]);
-    return `Enregistrement ${id} modifié dans ${tool.model}.`;
+  for (const [key, target] of [["partner_ids", "res.partner"], ["user_ids", "res.users"]] as const) {
+    const commands = values[key];
+    if (Array.isArray(commands)) for (const command of commands) {
+      if (Array.isArray(command) && Array.isArray(command[2])) for (const ref of command[2]) {
+        if (typeof ref === "number") await authorizeRecord(creds, uid, target, ref, company);
+      }
+    }
   }
-  if (tool.kind === "unlink") {
-    await executeKw(creds, uid, tool.model, "unlink", [[id]]);
-    return `Enregistrement ${id} supprimé dans ${tool.model}.`;
+  if (Array.isArray(values["order_line"])) for (const command of values["order_line"]) {
+    if (Array.isArray(command) && command[2] && typeof command[2]["product_id"] === "number") await authorizeRecord(creds, uid, "product.product", command[2]["product_id"], company);
   }
-  const result = await executeKw(creds, uid, tool.model, tool.action ?? "", [[id]]);
-  return `Action ${tool.action} exécutée sur ${tool.model} id=${id}. ${JSON.stringify(result ?? "").slice(0, 150)}`;
+  const operation = `odoo__${tool.model}__${tool.kind}__${tool.action ?? ""}`;
+  return executeToolOnce(ctx.userId, operation, { target: { url: creds.url.replace(/\/+$/, ""), database: creds.database, uid, company }, args: parsed }, async () => {
+    const kwargs = { context: { allowed_company_ids: [company], default_company_id: company } };
+    if (tool.kind === "create") {
+      const newId = await executeKw(creds, uid, tool.model, "create", [values], kwargs);
+      return `Créé avec succès dans ${tool.model}, id=${newId}.`;
+    }
+    if (typeof id !== "number") throw new Error("Identifiant Odoo requis.");
+    const method = tool.kind === "write" ? "write" : tool.kind === "unlink" ? "unlink" : tool.action;
+    if (!method) throw new Error("Action Odoo requise.");
+    const result = await executeKw(creds, uid, tool.model, method, tool.kind === "write" ? [[id], values] : [[id]], kwargs);
+    if (result === false) throw new Error("Odoo n’a pas confirmé l’action.");
+    return `Action ${method} exécutée sur ${tool.model} id=${id}. ${JSON.stringify(result ?? "").slice(0, 150)}`;
+  });
 }

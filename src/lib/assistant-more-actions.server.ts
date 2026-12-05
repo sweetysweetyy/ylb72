@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { nativeCreateInput, nativeListInput } from "./native-tool-input";
+import { executeToolOnce } from "./tool-execution.server";
+import { ACTION_BASE_CLIENT, requireOwned } from "./cross-app-rules.server";
 import type { Action } from "./assistant-apps.server";
 import { skyqrcodeActions } from '@/skyqrcode/lib/aura-actions.server';
 import { gunyActions } from '@/guny/lib/aura-actions.server';
@@ -8,7 +11,7 @@ import { skychuckActions } from '@/skychuck/lib/aura-actions.server';
 /* Generic read/create actions for the imported apps (every table here has user_id, so scopedClient works). */
 const list = (label: string, table: string, cols: string, open: string): Action => ({
   description: `Lire les ${label} récents (filtre texte facultatif).`,
-  input: z.object({ recherche: z.string().optional(), limite: z.number().int().min(1).max(50).optional() }),
+  input: nativeListInput,
   run: async ({ db, userId }, i) => {
     const { data, error } = await db.from(table).select(cols).eq("user_id", userId).order("created_at", { ascending: false }).limit(i.limite ?? 20);
     if (error) throw new Error(error.message);
@@ -18,11 +21,18 @@ const list = (label: string, table: string, cols: string, open: string): Action 
 });
 const create = (label: string, table: string, input: z.ZodObject<any>, open: string, extra: Record<string, unknown> = {}): Action => ({
   description: `Créer réellement ${label}.`,
-  input,
-  run: async ({ db, userId }, i) => {
-    const { data, error } = await db.from(table).insert({ user_id: userId, ...extra, ...i }).select("id").single();
-    if (error) throw new Error(error.message);
-    return { ...data, open };
+  input: nativeCreateInput(input, label),
+  run: async (ctx, raw) => {
+    const i = nativeCreateInput(input, label).parse(raw);
+    const references: Record<string, string> = { project_id: "noject_projects", opportunity_id: "crm_opportunities", contact_id: "biz_contacts" };
+    for (const [key, target] of Object.entries(references)) {
+      if (typeof i[key] === "string") await requireOwned(ctx, target, i[key]);
+    }
+    return executeToolOnce(ctx.userId, `native-create__${table}`, { ...extra, ...i }, async () => {
+      const { data, error } = await ctx.db.from(table).insert({ ...extra, ...i, user_id: ctx.userId }).select("id").single();
+      if (error) throw new Error(error.message);
+      return { ...data, open };
+    });
   },
 });
 const s = z.string();
@@ -122,9 +132,13 @@ export const moreActions: Record<string, Record<string, Action>> = {
     /* skt_channels has no user_id: membership is enforced by RLS on the user-scoped client. */
     lire_canaux: {
       description: "Lire les canaux SkyTalky accessibles (filtre texte facultatif).",
-      input: z.object({ recherche: z.string().optional(), limite: z.number().int().min(1).max(50).optional() }),
-      run: async ({ db }, i) => {
-        const { data, error } = await db.from("skt_channels").select("id,name,slug,description,type,created_at").order("created_at", { ascending: false }).limit(i.limite ?? 20);
+      input: nativeListInput,
+      run: async (ctx, i) => {
+        const db = (Reflect.get(ctx.db, ACTION_BASE_CLIENT) ?? ctx.db) as typeof ctx.db;
+        const { data: memberships, error: memberError } = await db.from("skt_channel_members").select("channel_id").eq("user_id", ctx.userId);
+        if (memberError) throw new Error(memberError.message);
+        const channels = (memberships ?? []).map((m: { channel_id: string }) => m.channel_id);
+        const { data, error } = await db.from("skt_channels").select("id,name,slug,description,type,created_at").in("id", channels).order("created_at", { ascending: false }).limit(i.limite ?? 20);
         if (error) throw new Error(error.message);
         const q = (i.recherche ?? "").toLowerCase();
         return { items: q ? (data ?? []).filter((r: unknown) => JSON.stringify(r).toLowerCase().includes(q)) : data, open: "/skytalky/dashboard" };
@@ -132,9 +146,13 @@ export const moreActions: Record<string, Record<string, Action>> = {
     },
     lire_messages: {
       description: "Lire les messages SkyTalky récents des canaux accessibles (canal et filtre texte facultatifs).",
-      input: z.object({ canal_id: z.string().uuid().optional(), recherche: z.string().optional(), limite: z.number().int().min(1).max(50).optional() }),
-      run: async ({ db }, i) => {
-        let req = db.from("skt_messages").select("id,channel_id,user_id,content,message_type,file_name,created_at").order("created_at", { ascending: false }).limit(i.limite ?? 20);
+      input: nativeListInput.extend({ canal_id: z.string().uuid().optional().describe("Canal accessible à lire ; absent : tous vos canaux.") }).strict(),
+      run: async (ctx, i) => {
+        const db = (Reflect.get(ctx.db, ACTION_BASE_CLIENT) ?? ctx.db) as typeof ctx.db;
+        const { data: memberships, error: memberError } = await db.from("skt_channel_members").select("channel_id").eq("user_id", ctx.userId);
+        if (memberError) throw new Error(memberError.message);
+        const channels = (memberships ?? []).map((m: { channel_id: string }) => m.channel_id);
+        let req = db.from("skt_messages").select("id,channel_id,user_id,content,message_type,file_name,created_at").in("channel_id", channels).order("created_at", { ascending: false }).limit(i.limite ?? 20);
         if (i.canal_id) req = req.eq("channel_id", i.canal_id);
         const { data, error } = await req;
         if (error) throw new Error(error.message);

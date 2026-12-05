@@ -1,5 +1,11 @@
 # Importation de ylb67
 
+## Mise en conformité des outils natifs — périmètre validé
+- [ ] Valider strictement et protéger les écritures Odoo Smart Teams, templates inclus.
+- [ ] Sécuriser les créations moreActions, références étrangères et actions directes Aura/PulseSupport.
+- [ ] Vérifier les protections réelles, exécuter les tests ciblés et documenter les limites sans promettre 100 %.
+- Webhooks Mackenzy exclus ; aucun changement d’interface ni bibliothèque supplémentaire.
+
 - [x] Inspecter et importer le code et les fichiers existants sans refonte.
 - [x] Installer uniquement les dépendances présentes dans le dépôt.
 - [x] Vérifier la compilation automatique et le démarrage.

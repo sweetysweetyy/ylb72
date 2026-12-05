@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { ACTION_BASE_CLIENT, hardenToolGroup } from "./cross-app-rules.server";
 import type { Action, Ctx } from "./assistant-apps.server";
 
-const id = z.string().uuid();
-const partnerId = z.number().int().positive();
+const id = z.string().uuid().describe("Identifiant de votre agent PulseSupport autorisé.");
+const partnerId = z.number().int().positive().describe("Identifiant du client accessible dans votre connexion Odoo.");
 const text = z.string().trim().min(1).max(4000);
 const input = { agent_id: id, partner_id: partnerId };
 
@@ -26,7 +27,7 @@ function sav(agent: Awaited<ReturnType<typeof support>>["agent"]) {
   if (!agent.sav_enabled) throw new Error("Le SAV n'est pas activé pour cet agent PulseSupport.");
   if (!/^[a-z][a-z0-9_.]+$/.test(agent.ticket_model)) throw new Error("Modèle de tickets invalide.");
 }
-export const supportActions: Record<string, Record<string, Action>> = {
+const directSupportActions: Record<string, Record<string, Action>> = {
   pulsesupport: {
     lire_agents: {
       description: "Lire vos agents PulseSupport et leurs réglages SAV/rappels.", input: z.object({}),
@@ -37,7 +38,7 @@ export const supportActions: Record<string, Record<string, Action>> = {
       },
     },
     lire_appels: {
-      description: "Lire vos appels PulseSupport, leurs transcriptions et les actions réellement réalisées.", input: z.object({ limite: z.number().int().min(1).max(50).default(20) }),
+      description: "Lire vos appels PulseSupport, leurs transcriptions et les actions réellement réalisées.", input: z.object({ limite: z.number().int().min(1).max(50).default(20).describe("Nombre maximal d’appels à lire ; défaut 20.") }),
       run: async (ctx, i) => {
         const { data, error } = await ctx.db.from("pst_calls").select("id,agent_id,customer_name,partner_id,transcript,actions,ai_summary,outcome,created_at").eq("owner_id", ctx.userId).order("created_at", { ascending: false }).limit(i.limite);
         if (error) throw new Error(error.message);
@@ -45,7 +46,7 @@ export const supportActions: Record<string, Record<string, Action>> = {
       },
     },
     chercher_clients: {
-      description: "Retrouver les clients Odoo par nom, email ou téléphone. Ne jamais choisir arbitrairement si plusieurs clients correspondent.", input: z.object({ agent_id: id, recherche: text }),
+      description: "Retrouver les clients Odoo par nom, email ou téléphone. Ne jamais choisir arbitrairement si plusieurs clients correspondent.", input: z.object({ agent_id: id, recherche: text.describe("Nom, e-mail ou téléphone du client à rechercher.") }),
       run: async (ctx, i) => {
         const { odoo } = await support(ctx, i.agent_id);
         const clients = await odoo.call("res.partner", "search_read", [["|", "|", ["name", "ilike", i.recherche], ["email", "ilike", i.recherche], ["phone", "ilike", i.recherche]]], { fields: ["id", "name", "email", "phone"], limit: 20 });
@@ -62,7 +63,7 @@ export const supportActions: Record<string, Record<string, Action>> = {
     },
     creer_ticket: {
       description: "Créer un vrai ticket SAV Odoo après autorisation explicite. Réutilise un ticket ouvert de même sujet; SAV doit être activé pour l'agent.",
-      input: z.object({ ...input, subject: text, description: text, confirmed: z.boolean() }),
+      input: z.object({ ...input, subject: text.describe("Objet du ticket SAV à créer."), description: text.describe("Description du problème client."), confirmed: z.boolean().describe("Autorisation explicite de créer le ticket.") }),
       run: async (ctx, i) => {
         if (!i.confirmed) throw new Error("La création du ticket doit être explicitement autorisée.");
         const { agent, odoo } = await support(ctx, i.agent_id); sav(agent); await customer(odoo, i.partner_id);
@@ -74,7 +75,7 @@ export const supportActions: Record<string, Record<string, Action>> = {
     },
     planifier_rappel: {
       description: "Créer un rendez-vous téléphonique réel de 30 minutes dans Odoo après autorisation explicite du client et du créneau. Rappels activés requis; tenir compte des horaires callback_hours lus sur l'agent.",
-      input: z.object({ ...input, datetime_utc: z.string().datetime({ offset: true }), reason: text, confirmed: z.boolean() }),
+      input: z.object({ ...input, datetime_utc: z.string().datetime({ offset: true }).describe("Début confirmé du rappel en ISO 8601 avec fuseau."), reason: text.describe("Motif du rappel client."), confirmed: z.boolean().describe("Autorisation explicite du client pour ce créneau.") }),
       run: async (ctx, i) => {
         if (!i.confirmed) throw new Error("Le client et le créneau doivent être explicitement confirmés.");
         const { agent, odoo } = await support(ctx, i.agent_id);
@@ -92,3 +93,11 @@ export const supportActions: Record<string, Record<string, Action>> = {
     },
   },
 };
+
+// Preserve the underlying RLS client; authorize owner_id resources explicitly even in cron runs.
+export const supportActions = hardenToolGroup(Object.fromEntries(Object.entries(directSupportActions).map(([app, actions]) => [app,
+  Object.fromEntries(Object.entries(actions).map(([name, def]) => [name, { ...def, run: (ctx: Ctx, i: unknown) => {
+    const db = (Reflect.get(ctx.db, ACTION_BASE_CLIENT) ?? ctx.db) as Ctx["db"];
+    return def.run({ ...ctx, db }, i);
+  } }]))
+])));

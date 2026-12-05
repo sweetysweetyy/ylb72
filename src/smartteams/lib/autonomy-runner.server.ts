@@ -274,7 +274,7 @@ Format de sortie : ${eff.output_format}.${odooContext ? "\nDes données réelles
           try {
             const creds = odooCreds;
             const run = runOdooTool;
-            const result = await perform(() => run(creds, odooUid, odooTool, args));
+            const result = await perform(() => run(creds, odooUid, odooTool, args, { db, userId }));
             return String(result);
           } catch (err) {
             if (checkpoint) throw err;
